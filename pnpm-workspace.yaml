@@ -1,0 +1,11 @@
+packages:
+  - "programs/*"
+  - "app"
+  - "landing"
+  - "sdk"
+  - "sdk-react"
+  - "sdk-widgets"
+  - "tests"
+  - "scheduler"
+  - "cli"
+  - "x402"

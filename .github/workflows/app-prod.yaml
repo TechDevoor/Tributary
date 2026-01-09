@@ -1,0 +1,64 @@
+name: Build and Deploy app to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/*app*"
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: ./pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install dependencies
+        working-directory: ./app
+        run: pnpm install
+
+      - name: Build SDK
+        working-directory: ./sdk
+        run: pnpm run build
+
+      - name: Build SDK-react
+        working-directory: ./sdk-react
+        run: pnpm run build
+
+      - name: Build App
+        working-directory: ./app
+        run: pnpm run build
+        env:
+          # https://github.com/actions/runner-images/issues/70
+          VITE_VCS_REF: ${{ github.sha }}
+          NODE_ENV: production
+          VITE_ACP_API_KEY: ${{secrets.VITE_ACP_API_KEY}}
+
+      - name: Deploy to external repository
+        uses: peaceiris/actions-gh-pages@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./app/dist
+          user_name: "github-actions[bot]"
+          user_email: "github-actions[bot]@users.noreply.github.com"
+          commit_message: "Deploy from ${{ github.repository }}@${{ github.sha }}"
+          cname: app.tributary.so
